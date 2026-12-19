@@ -1,0 +1,8 @@
+{
+  "include": ["SilverUID", "tests"],
+  "extraPaths": ["../gsuid_core"],
+  "venvPath": "../gsuid_core",
+  "venv": ".venv",
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "basic"
+}

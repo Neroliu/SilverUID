@@ -1,0 +1,126 @@
+{
+  "官方公告": {
+    "desc": "查询与订阅《白银之城》官网最新资讯、活动与公告",
+    "data": [
+      {
+        "name": "官方公告",
+        "desc": "查看三栏官方公告汇总或指定 ID 详情",
+        "eg": "公告 / 公告 53",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      },
+      {
+        "name": "订阅公告",
+        "desc": "本群开启官网新公告自动推送",
+        "eg": "订阅公告",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": true
+      },
+      {
+        "name": "取消订阅公告",
+        "desc": "本群关闭官网新公告自动推送",
+        "eg": "取消订阅公告 / 退订公告",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": true
+      }
+    ]
+  },
+  "角色攻略": {
+    "desc": "查询白银之城角色与专题攻略图（支持多提供方）",
+    "data": [
+      {
+        "name": "角色攻略",
+        "desc": "查询角色一图流攻略",
+        "eg": "厄什栗攻略 / 灰姑娘gl",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      },
+      {
+        "name": "强度榜",
+        "desc": "查询版本角色强度榜/节奏榜",
+        "eg": "强度榜 / 节奏榜",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      },
+      {
+        "name": "开荒攻略",
+        "desc": "查询开荒/配队专题攻略",
+        "eg": "开荒攻略 / 配队榜",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      },
+      {
+        "name": "攻略提供方",
+        "desc": "查看可用攻略提供方与收录数量",
+        "eg": "攻略提供方",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      }
+    ]
+  },
+  "角色别名": {
+    "desc": "管理角色常用外号与别名映射",
+    "data": [
+      {
+        "name": "别名列表",
+        "desc": "查看角色当前所有别名",
+        "eg": "厄什栗别名",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      },
+      {
+        "name": "添加别名",
+        "desc": "为角色添加自定义别名",
+        "eg": "添加角色厄什栗别名小红帽",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": true
+      },
+      {
+        "name": "删除别名",
+        "desc": "删除自定义角色别名",
+        "eg": "删除角色厄什栗别名小红帽",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": true
+      }
+    ]
+  },
+  "群管与资源": {
+    "desc": "分群攻略过滤与 SilverMeta 资源同步",
+    "data": [
+      {
+        "name": "设置排除攻略",
+        "desc": "本群屏蔽指定提供方（留空清空）",
+        "eg": "设置排除攻略 梦轩dada",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": true
+      },
+      {
+        "name": "下载全部资源",
+        "desc": "从 CNB/GitHub 同步最新攻略资源",
+        "eg": "下载全部资源",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": true
+      },
+      {
+        "name": "强制下载全部资源",
+        "desc": "强制重置并拉取远端最新资源",
+        "eg": "强制下载全部资源",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": true
+      }
+    ]
+  }
+}

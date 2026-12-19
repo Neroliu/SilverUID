@@ -1,0 +1,12 @@
+[build-system]
+requires = ["pdm-backend"]
+build-backend = "pdm.backend"
+
+[project]
+name = "SilverUID"
+version = "0.1.0"
+description = "白银之城 (Silver Palace) GsCore 插件"
+authors = [{ name = "Neroliu" }]
+readme = "README.md"
+requires-python = ">=3.11, <4.0"
+dependencies = []

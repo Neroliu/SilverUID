@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+from gsuid_core.utils.plugins_config.models import (
+    GSC,
+    GsIntConfig,
+    GsStrConfig,
+    GsBoolConfig,
+    GsTimeConfig,
+    GsListStrConfig,
+)
+
+from ..utils.constants import (
+    DEFAULT_GUIDE_PROVIDERS,
+    DEFAULT_RESOURCE_CNB_URL,
+    DEFAULT_RESOURCE_GITHUB_URL,
+)
+
+try:
+    from gsuid_core.utils.plugins_config.models import GsTimeRConfig
+
+    _resource_sync_time: GSC = GsTimeRConfig(
+        "定时同步资源时间",
+        "每天自动同步 SilverMeta 资源仓的时间（时, 分），带随机延迟，重启后生效",
+        (4, 0),
+    )
+except ImportError:
+    _resource_sync_time = GsTimeConfig(
+        "定时同步资源时间",
+        "每天自动同步 SilverMeta 资源仓的时间（HH:MM），带随机延迟，重启后生效",
+        "04:00",
+    )
+
+CONFIG_DEFAULT: dict[str, GSC] = {
+    "SilverGuide": GsListStrConfig(
+        "角色攻略图提供方",
+        "查询角色攻略时启用的提供方；选 all 时自动包含全部远端及自定义提供方",
+        data=["all"],
+        options=["all", *DEFAULT_GUIDE_PROVIDERS.keys()],
+    ),
+    "SilverGuideMaxSize": GsIntConfig(
+        "攻略图片最大大小(MB)",
+        "发送攻略图前自动转为 JPG 格式，超过此大小时阶梯降质压缩，单位 MB",
+        2,
+        max_value=50,
+    ),
+    "SilverResourceCNBUrl": GsStrConfig(
+        "资源仓 CNB 镜像地址",
+        "优先拉取的 CNB 镜像仓地址（例如 https://cnb.cool/<组织>/SilverMeta.git），留空则直接走 GitHub 地址",
+        DEFAULT_RESOURCE_CNB_URL,
+    ),
+    "SilverResourceUrl": GsStrConfig(
+        "资源仓 GitHub 地址",
+        "SilverMeta 静态资源仓地址（CNB 未配置或失败时自动回退到此地址）；留空则仅使用本地自定义攻略",
+        DEFAULT_RESOURCE_GITHUB_URL,
+    ),
+    "SilverResourceAutoSync": GsBoolConfig(
+        "开启定时同步资源",
+        "每天定时从资源仓增量拉取最新角色元数据与攻略图",
+        True,
+    ),
+    "SilverResourceSyncTime": _resource_sync_time,
+    "SilverAnnOpen": GsBoolConfig(
+        "公告推送总开关",
+        "关闭后将不再向已订阅群聊推送白银之城官方新公告",
+        True,
+    ),
+    "SilverAnnCheckMinutes": GsIntConfig(
+        "公告检测间隔（分钟）",
+        "定时轮询白银之城官网公告的间隔（分钟），范围 1-60，重启后生效",
+        10,
+        max_value=60,
+    ),
+}
