@@ -30,6 +30,7 @@ from ..utils.resource.RESOURCE_PATH import (
 
 SCRIPT_ASSET_PATH = Path(__file__).resolve().parent / "assets" / "silver_gacha_capture.ps1"
 SCRIPT_ROUTE_PATH = "/api/silveruid/gacha/script.ps1"
+RUN_ROUTE_PREFIX = "/api/silveruid/gacha/run"
 UPLOAD_ROUTE_PREFIX = "/api/silveruid/gacha/upload"
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB 上限
@@ -201,7 +202,8 @@ class UploadTokenStore:
     ) -> UploadTokenSession:
         now = time.time()
         expires_at = now + max(60, ttl_seconds)
-        token = secrets.token_urlsafe(24)
+        # 纯十六进制 32 位凭证（128-bit 熵），不含 '-' / '_'，彻底避免聊天客户端解析截断
+        token = secrets.token_hex(16)
 
         with self._connect() as conn:
             self._prune_locked(conn, now)
@@ -323,13 +325,10 @@ async def issue_upload_session_for_event(ev: Event, uid: str) -> UploadTokenSess
 
 
 def build_powershell_oneliner(server_url: str, token: str, uid: str) -> str:
-    upload_url = f"{server_url}{UPLOAD_ROUTE_PREFIX}/{token}"
-    script_url = f"{server_url}{SCRIPT_ROUTE_PATH}"
-    return (
-        f"$env:SILVER_UPLOAD_URL='{upload_url}'; "
-        f"$env:SILVER_EXPECTED_UID='{uid}'; "
-        f"irm '{script_url}' | iex"
-    )
+    # 故意避免使用 $ / ' / _ / ; 等符号，防止 QQ/Markdown/LaTeX 客户端将其误解析为公式导致命令损坏
+    _ = uid
+    run_url = f"{server_url}{RUN_ROUTE_PREFIX}/{token}"
+    return f"irm {run_url} | iex"
 
 
 def _resolve_target_type(
@@ -421,6 +420,10 @@ def _write_and_import_tmp(
             pass
 
 
+def _escape_ps_single_quoted(val: str) -> str:
+    return val.replace("'", "''")
+
+
 async def handle_script_download() -> Response:
     if not SCRIPT_ASSET_PATH.is_file():
         return PlainTextResponse(
@@ -429,6 +432,56 @@ async def handle_script_download() -> Response:
             media_type="text/plain; charset=utf-8",
         )
     text = await asyncio.to_thread(SCRIPT_ASSET_PATH.read_text, encoding="utf-8")
+    text = text.replace("\r\n", "\n").replace("\n", "\r\n")
+    return PlainTextResponse(
+        text,
+        status_code=200,
+        media_type="text/plain; charset=utf-8",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+async def handle_run_script(
+    token: str,
+    request: Request,
+    *,
+    token_store: UploadTokenStore = TOKEN_STORE,
+    rate_limiter: _BoundedIPRateLimiter = _UPLOAD_RATE_LIMITER,
+) -> Response:
+    client_ip = request.client.host if request.client else "unknown"
+    if not rate_limiter.allow(client_ip):
+        return PlainTextResponse(
+            "Write-Host '[错误] 请求过于频繁，请稍后再试。' -ForegroundColor Red\r\n",
+            status_code=200,
+            media_type="text/plain; charset=utf-8",
+            headers={"Cache-Control": "no-store"},
+        )
+
+    session = await asyncio.to_thread(token_store.get, token)
+    if session is None:
+        return PlainTextResponse(
+            "Write-Host '[错误] 上传凭证无效或已过期，请重新向 Bot 发送「by抽卡帮助」获取新命令。' -ForegroundColor Red\r\n",
+            status_code=200,
+            media_type="text/plain; charset=utf-8",
+            headers={"Cache-Control": "no-store"},
+        )
+
+    if not SCRIPT_ASSET_PATH.is_file():
+        return PlainTextResponse(
+            "Write-Host '[错误] 服务端脚本文件缺失。' -ForegroundColor Red\r\n",
+            status_code=200,
+            media_type="text/plain; charset=utf-8",
+            headers={"Cache-Control": "no-store"},
+        )
+
+    server_url = resolve_server_url() or str(request.base_url).rstrip("/")
+    upload_url = f"{server_url}{UPLOAD_ROUTE_PREFIX}/{session.token}"
+
+    text = await asyncio.to_thread(SCRIPT_ASSET_PATH.read_text, encoding="utf-8")
+    text = text.replace("__SILVER_UPLOAD_URL__", _escape_ps_single_quoted(upload_url))
+    text = text.replace("__SILVER_EXPECTED_UID__", _escape_ps_single_quoted(session.uid))
+    text = text.replace("\r\n", "\n").replace("\n", "\r\n")
+
     return PlainTextResponse(
         text,
         status_code=200,
@@ -525,6 +578,10 @@ async def handle_gacha_upload(
     )
 
 
+async def _gacha_run_endpoint(token: str, request: Request) -> Response:
+    return await handle_run_script(token, request)
+
+
 async def _gacha_upload_endpoint(token: str, request: Request) -> JSONResponse:
     return await handle_gacha_upload(token, request)
 
@@ -537,6 +594,14 @@ def register_gacha_routes() -> None:
         app.add_api_route(
             SCRIPT_ROUTE_PATH,
             handle_script_download,
+            methods=["GET"],
+            include_in_schema=False,
+        )
+    run_path = f"{RUN_ROUTE_PREFIX}/{{token}}"
+    if run_path not in existing_paths:
+        app.add_api_route(
+            run_path,
+            _gacha_run_endpoint,
             methods=["GET"],
             include_in_schema=False,
         )

@@ -30,6 +30,7 @@ from SilverUID.silver_gacha.gacha_store import (
 from SilverUID.silver_gacha.merge_utils import compute_pool_stats, merge_pool_records
 from SilverUID.silver_gacha.upload_router import (
     UploadTokenStore,
+    handle_run_script,
     resolve_server_url,
     handle_gacha_upload,
     normalize_server_url,
@@ -349,14 +350,48 @@ def test_upload_token_and_http_endpoints(tmp_path: Path) -> None:
     assert store.get(s2.token) is not None
 
     cmd = build_powershell_oneliner("https://bot.example.com", s2.token, "900000123")
-    assert "SILVER_UPLOAD_URL='https://bot.example.com/api/silveruid/gacha/upload/" in cmd
-    assert "SILVER_EXPECTED_UID='900000123'" in cmd
-    assert "irm 'https://bot.example.com/api/silveruid/gacha/script.ps1' | iex" in cmd
+    assert cmd == f"irm https://bot.example.com/api/silveruid/gacha/run/{s2.token} | iex"
+    assert "$" not in cmd and "'" not in cmd and "_" not in cmd and ";" not in cmd
+    assert s2.token.isalnum()
 
-    # 测试脚本分发接口
+    # 测试脚本分发接口（确认无 #Requires 与 .NET Core 专属 RSA.Create(2048)）
     script_resp = asyncio.run(handle_script_download())
     assert script_resp.status_code == 200
     assert b"SilverUidGacha" in script_resp.body
+    assert b"#Requires" not in script_resp.body
+    assert b"RSA.Create(2048)" not in script_resp.body
+
+    # 测试 /run/{token} 动态注入上传地址与 UID
+    async def _make_get_request(path: str) -> Request:
+        async def receive():
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        scope = {
+            "type": "http",
+            "method": "GET",
+            "scheme": "https",
+            "server": ("bot.example.com", 443),
+            "path": path,
+            "headers": [],
+        }
+        return Request(scope, receive)
+
+    run_req = asyncio.run(_make_get_request(f"/api/silveruid/gacha/run/{s2.token}"))
+    with patch(
+        "SilverUID.silver_gacha.upload_router.resolve_server_url",
+        return_value="https://bot.example.com",
+    ):
+        run_resp = asyncio.run(handle_run_script(s2.token, run_req, token_store=store))
+    assert run_resp.status_code == 200
+    assert f"https://bot.example.com/api/silveruid/gacha/upload/{s2.token}".encode() in run_resp.body
+    assert b"'900000123'" in run_resp.body
+    assert b"__SILVER_UPLOAD_URL__" not in run_resp.body
+
+    # 过期/无效 token 返回友好 PowerShell 提示而非报错页
+    bad_run_req = asyncio.run(_make_get_request("/api/silveruid/gacha/run/badtoken"))
+    bad_run_resp = asyncio.run(handle_run_script("badtoken", bad_run_req, token_store=store))
+    assert bad_run_resp.status_code == 200
+    assert b"Write-Host" in bad_run_resp.body
 
     # 构造 ASGI Request 测试上传接口
     async def _make_request(body: bytes) -> Request:

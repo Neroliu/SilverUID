@@ -1,20 +1,27 @@
-﻿#Requires -Version 5.1
-<#
+﻿<#
 .SYNOPSIS
     SilverUID 白银之城破幕（抽卡）记录一键抓取与自动上传脚本（纯 PowerShell + .NET，零外部依赖）
 .DESCRIPTION
     1. 启动本机临时代理（仅解密官方抽卡记录域名，其他流量原样直连透传）。
     2. 玩家在游戏内打开破幕记录并在各卡池间切换后，自动捕获各池访问令牌并分页拉取全部历史记录。
     3. 退出前自动还原系统代理并卸载临时证书（try/finally 保障不留残留）。
-    4. 若设置了 $env:SILVER_UPLOAD_URL，自动上传到 SilverUID 服务端导入；否则保存 JSON 到桌面。
+    4. 若配置了上传地址，自动上传到 SilverUID 服务端导入；否则保存 JSON 到桌面。
 #>
 
+if ($PSVersionTable.PSVersion.Major -lt 5) {
+    Write-Host "[错误] 需要 Windows PowerShell 5.1 或更高版本。" -ForegroundColor Red
+    return
+}
+
 $ErrorActionPreference = "Stop"
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$UploadUrl = $env:SILVER_UPLOAD_URL
-$ExpectedUid = $env:SILVER_EXPECTED_UID
+$InjectedUploadUrl = '__SILVER_UPLOAD_URL__'
+$InjectedExpectedUid = '__SILVER_EXPECTED_UID__'
+
+$UploadUrl = if ($InjectedUploadUrl -and -not $InjectedUploadUrl.StartsWith('__SILVER_')) { $InjectedUploadUrl } else { $env:SILVER_UPLOAD_URL }
+$ExpectedUid = if ($InjectedExpectedUid -and -not $InjectedExpectedUid.StartsWith('__SILVER_')) { $InjectedExpectedUid } else { $env:SILVER_EXPECTED_UID }
 
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Cyan
@@ -78,37 +85,39 @@ namespace SilverUidGacha
 
     public static class CertHelper
     {
-        public static X509Certificate2 CreateTempCa(out RSA caKey)
+        public static X509Certificate2 CreateTempCa()
         {
-            caKey = RSA.Create(2048);
-            var req = new CertificateRequest(
-                "CN=SilverUID Gacha Temp CA",
-                caKey,
-                HashAlgorithmName.SHA256,
-                RSASignaturePadding.Pkcs1
-            );
-            req.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
-            req.CertificateExtensions.Add(new X509KeyUsageExtension(
-                X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign | X509KeyUsageFlags.DigitalSignature,
-                true
-            ));
-            req.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(req.PublicKey, false));
-
-            var now = DateTimeOffset.UtcNow;
-            using (var raw = req.CreateSelfSigned(now.AddDays(-1), now.AddDays(3)))
+            using (var caKey = new RSACng(2048))
             {
-                var pfx = raw.Export(X509ContentType.Pfx, "");
-                return new X509Certificate2(
-                    pfx,
-                    "",
-                    X509KeyStorageFlags.Exportable | X509KeyStorageFlags.UserKeySet
+                var req = new CertificateRequest(
+                    "CN=SilverUID Gacha Temp CA",
+                    caKey,
+                    HashAlgorithmName.SHA256,
+                    RSASignaturePadding.Pkcs1
                 );
+                req.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+                req.CertificateExtensions.Add(new X509KeyUsageExtension(
+                    X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign | X509KeyUsageFlags.DigitalSignature,
+                    true
+                ));
+                req.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(req.PublicKey, false));
+
+                var now = DateTimeOffset.UtcNow;
+                using (var raw = req.CreateSelfSigned(now.AddDays(-1), now.AddDays(3)))
+                {
+                    var pfx = raw.Export(X509ContentType.Pfx, "");
+                    return new X509Certificate2(
+                        pfx,
+                        "",
+                        X509KeyStorageFlags.Exportable | X509KeyStorageFlags.UserKeySet
+                    );
+                }
             }
         }
 
         public static X509Certificate2 CreateLeafCert(X509Certificate2 caCert, string[] dnsNames)
         {
-            using (var leafKey = RSA.Create(2048))
+            using (var leafKey = new RSACng(2048))
             {
                 var req = new CertificateRequest(
                     "CN=" + dnsNames[0],
@@ -791,8 +800,7 @@ $capturedList = @()
 try {
     Write-Host "[1/4] 正在生成临时自签证书（仅用于本机抓包，退出时自动清理）..." -ForegroundColor Cyan
     Write-Host "      如 Windows 弹出证书信任确认框，请点击「是(Y)」继续。" -ForegroundColor Gray
-    $caKey = $null
-    $caCert = [SilverUidGacha.CertHelper]::CreateTempCa([ref]$caKey)
+    $caCert = [SilverUidGacha.CertHelper]::CreateTempCa()
     $caThumbprint = $caCert.Thumbprint
     [SilverUidGacha.CertHelper]::InstallToUserRoot($caCert)
 
@@ -944,7 +952,19 @@ foreach ($gkey in $targetGroups) {
                 Write-Host ("  [上传被拒绝] " + $errMsg) -ForegroundColor Red
             }
         } catch {
-            Write-Host ("  [上传失败] " + $_.Exception.Message) -ForegroundColor Red
+            $errDetail = $_.Exception.Message
+            try {
+                $webResp = $_.Exception.Response
+                if ($null -ne $webResp) {
+                    $sr = New-Object System.IO.StreamReader($webResp.GetResponseStream(), [System.Text.Encoding]::UTF8)
+                    $bodyText = $sr.ReadToEnd()
+                    if ($bodyText) {
+                        $errJson = $bodyText | ConvertFrom-Json
+                        if ($errJson -and $errJson.message) { $errDetail = $errJson.message }
+                    }
+                }
+            } catch {}
+            Write-Host ("  [上传失败] " + $errDetail) -ForegroundColor Red
         }
     }
 
