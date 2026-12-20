@@ -178,13 +178,14 @@ def _draw_five_star_tile(
     w: int,
     h: int,
     *,
+    pity_cap: int,
     is_limited_pool: bool,
     font_name: FontType,
     font_small: FontType,
     font_badge: FontType,
     font_fallback: FontType,
 ) -> None:
-    pity_col = _pity_color(pull.pity_used)
+    pity_col = _pity_color(pull.pity_used, pity_cap)
     border_col = COLOR_ACCENT_GOLD if pull.is_up else (74, 86, 118)
     draw.rounded_rectangle(
         (x, y, x + w, y + h),
@@ -490,6 +491,7 @@ def _render_gacha_card_sync(
                         ty_tile,
                         tile_w,
                         TILE_H,
+                        pity_cap=stats.pity_cap,
                         is_limited_pool=is_limited,
                         font_name=font_tile_name,
                         font_small=font_small,

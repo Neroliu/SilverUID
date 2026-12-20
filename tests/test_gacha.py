@@ -199,6 +199,7 @@ def test_compute_pool_stats() -> None:
         _rec("法索", "2026-12-15 19:20:20", level=2),
     ]
     stats = compute_pool_stats("2001", records)
+    assert stats.pity_cap == 100
     assert stats.total == 7
     assert stats.current_pity == 2
     assert stats.five_star_count == 2
