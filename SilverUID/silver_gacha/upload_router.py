@@ -431,8 +431,8 @@ async def handle_script_download() -> Response:
             status_code=404,
             media_type="text/plain; charset=utf-8",
         )
-    text = await asyncio.to_thread(SCRIPT_ASSET_PATH.read_text, encoding="utf-8")
-    text = text.replace("\r\n", "\n").replace("\n", "\r\n")
+    text = await asyncio.to_thread(SCRIPT_ASSET_PATH.read_text, encoding="utf-8-sig")
+    text = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\n", "\r\n")
     return PlainTextResponse(
         text,
         status_code=200,
@@ -477,7 +477,8 @@ async def handle_run_script(
     server_url = resolve_server_url() or str(request.base_url).rstrip("/")
     upload_url = f"{server_url}{UPLOAD_ROUTE_PREFIX}/{session.token}"
 
-    text = await asyncio.to_thread(SCRIPT_ASSET_PATH.read_text, encoding="utf-8")
+    text = await asyncio.to_thread(SCRIPT_ASSET_PATH.read_text, encoding="utf-8-sig")
+    text = text.lstrip("\ufeff")
     text = text.replace("__SILVER_UPLOAD_URL__", _escape_ps_single_quoted(upload_url))
     text = text.replace("__SILVER_EXPECTED_UID__", _escape_ps_single_quoted(session.uid))
     text = text.replace("\r\n", "\n").replace("\n", "\r\n")

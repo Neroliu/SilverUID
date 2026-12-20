@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     SilverUID 白银之城破幕（抽卡）记录一键抓取与自动上传脚本（纯 PowerShell + .NET，零外部依赖）
 .DESCRIPTION

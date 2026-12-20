@@ -357,6 +357,7 @@ def test_upload_token_and_http_endpoints(tmp_path: Path) -> None:
     # 测试脚本分发接口（确认无 #Requires 与 .NET Core 专属 RSA.Create(2048)）
     script_resp = asyncio.run(handle_script_download())
     assert script_resp.status_code == 200
+    assert not bytes(script_resp.body).startswith(b"\xef\xbb\xbf")
     assert b"SilverUidGacha" in script_resp.body
     assert b"#Requires" not in script_resp.body
     assert b"RSA.Create(2048)" not in script_resp.body
@@ -383,6 +384,7 @@ def test_upload_token_and_http_endpoints(tmp_path: Path) -> None:
     ):
         run_resp = asyncio.run(handle_run_script(s2.token, run_req, token_store=store))
     assert run_resp.status_code == 200
+    assert not bytes(run_resp.body).startswith(b"\xef\xbb\xbf")
     assert f"https://bot.example.com/api/silveruid/gacha/upload/{s2.token}".encode() in run_resp.body
     assert b"'900000123'" in run_resp.body
     assert b"__SILVER_UPLOAD_URL__" not in run_resp.body
