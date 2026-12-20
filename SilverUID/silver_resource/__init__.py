@@ -11,6 +11,7 @@ from gsuid_core.models import Event
 
 from ..silver_config.silver_config import SilverConfig
 from ..utils.resource.git_resource import update_resources
+from ..utils.resource.official_chars import sync_official_chars_cache
 
 sv_silver_resource = SV("silver资源", pm=1)
 
@@ -20,7 +21,11 @@ async def send_update_resource_msg(bot: Bot, ev: Event) -> None:
     is_force = "强制" in ev.raw_text
     await bot.send("[白银之城] 正在同步 SilverMeta 资源仓，请稍候...")
     result = await update_resources(is_force=is_force, silent=False)
-    await bot.send(f"[白银之城] {result['message']}")
+    lines = [f"[白银之城] {result['message']}"]
+    if SilverConfig.get_config("SilverOfficialCharsAutoSync").data:
+        official_res = await sync_official_chars_cache(silent=False)
+        lines.append(str(official_res["message"]))
+    await bot.send("\n".join(lines))
 
 
 def _parse_sync_time(raw_val: object) -> tuple[int, int] | None:
@@ -50,6 +55,8 @@ async def auto_sync_resources() -> None:
         await asyncio.sleep(delay_seconds)
     logger.info("[SilverUID] 定时任务：开始同步 SilverMeta 资源仓...")
     await update_resources(is_force=False, silent=False)
+    if SilverConfig.get_config("SilverOfficialCharsAutoSync").data:
+        await sync_official_chars_cache(silent=False)
 
 
 _sync_time = _parse_sync_time(SilverConfig.get_config("SilverResourceSyncTime").data)

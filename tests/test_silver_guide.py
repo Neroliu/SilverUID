@@ -26,13 +26,14 @@ def test_alias_registry_cn_canonical_and_user_aliases(tmp_path: Path) -> None:
     user_alias = tmp_path / "char_alias.json"
     reg = AliasRegistry(tmp_path / "missing_meta.json", DEFAULT_CHAR_META_PATH, user_alias)
 
-    assert reg.count() == 20
-    # 国服标准名优先，繁中/英文/外号统一映射到国服标准名
+    assert reg.count() >= 21
+    # 国服标准名优先，繁中/英文/外号与官网称号统一映射到国服标准名
     assert reg.name_of("灰姑娘") == "厄什栗"
     assert reg.name_of("Cinderella") == "厄什栗"
     assert reg.name_of("雾宁") == "侦探"
     assert reg.name_of("考狄萊") == "考狄莱"
     assert reg.name_of("馨西亚二式") == "馨西亚二世"
+    assert reg.name_of("绊生·清道夫") == "绊生"
     assert reg.id_of("灰姑娘") == "cinderella"
 
     # 添加与删除用户态别名

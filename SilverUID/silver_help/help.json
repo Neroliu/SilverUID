@@ -1,4 +1,49 @@
 {
+  "破幕抽卡与绑定": {
+    "desc": "绑定白银之城 UID、一键抓取自动上传并可视化分析抽卡记录",
+    "data": [
+      {
+        "name": "绑定 UID",
+        "desc": "绑定游戏 UID（使用抽卡功能前置）",
+        "eg": "绑定 1000000001",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      },
+      {
+        "name": "查看 / 切换 / 解绑",
+        "desc": "管理当前账号已绑定的全部 UID",
+        "eg": "查看 / 切换 / 解绑 1000000001",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      },
+      {
+        "name": "抽卡帮助",
+        "desc": "获取 Windows PowerShell 一键抓包自动上传命令",
+        "eg": "抽卡帮助",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      },
+      {
+        "name": "抽卡记录",
+        "desc": "查看破幕抽卡统计图（可按卡池筛选）",
+        "eg": "抽卡记录 / 抽卡记录 限时剧目",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      },
+      {
+        "name": "导入 / 导出 / 删除",
+        "desc": "支持群聊/私聊发 JSON 文件兜底导入或导出备份",
+        "eg": "导入抽卡 / 导出抽卡记录 / 删除抽卡记录",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      }
+    ]
+  },
   "官方公告": {
     "desc": "查询与订阅《白银之城》官网最新资讯、活动与公告",
     "data": [
@@ -107,7 +152,7 @@
       },
       {
         "name": "下载全部资源",
-        "desc": "从 CNB/GitHub 同步最新攻略资源",
+        "desc": "同步攻略资源并检查官网角色头像更新",
         "eg": "下载全部资源",
         "need_ck": false,
         "need_sk": false,
