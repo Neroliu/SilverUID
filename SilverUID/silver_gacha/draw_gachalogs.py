@@ -185,7 +185,8 @@ def _draw_five_star_tile(
     font_badge: FontType,
     font_fallback: FontType,
 ) -> None:
-    pity_col = _pity_color(pull.pity_used, pity_cap)
+    display_pulls = pull.up_pity_used if (is_limited_pool and pull.is_up) else pull.pity_used
+    pity_col = _pity_color(display_pulls, pity_cap)
     border_col = COLOR_ACCENT_GOLD if pull.is_up else (74, 86, 118)
     draw.rounded_rectangle(
         (x, y, x + w, y + h),
@@ -214,7 +215,7 @@ def _draw_five_star_tile(
     name_text = _truncate_text(draw, pull.item_name, font_name, max_tw)
     draw.text((tx, y + 10), name_text, fill=COLOR_TEXT_PRIMARY, font=font_name)
 
-    pity_label = f"{pull.pity_used}抽" + ("*" if pull.after_gap else "")
+    pity_label = f"{display_pulls}抽" + ("*" if pull.after_gap else "")
     draw.text((tx, y + 38), pity_label, fill=pity_col, font=font_badge)
 
     if is_limited_pool or pull.is_up:
@@ -427,9 +428,15 @@ def _render_gacha_card_sync(
             # 副信息与保底进度条
             pity_y = cursor_y + 68
             pity_col = _pity_color(stats.current_pity, stats.pity_cap)
+            if stats.uses_up_pity:
+                pity_text = f"当前 UP 保底已垫 {stats.current_pity} / {stats.pity_cap} 抽"
+                if stats.current_pity != stats.pulls_since_last_five:
+                    pity_text += "（歪不重置保底）"
+            else:
+                pity_text = f"当前已垫 {stats.current_pity} / {stats.pity_cap} 抽"
             draw.text(
                 (inner_x, pity_y),
-                f"当前已垫 {stats.current_pity} / {stats.pity_cap} 抽",
+                pity_text,
                 fill=pity_col,
                 font=font_pool_meta,
             )

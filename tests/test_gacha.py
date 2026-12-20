@@ -188,7 +188,8 @@ def test_merge_same_second_ten_pull_and_gap() -> None:
 
 
 def test_compute_pool_stats() -> None:
-    # 倒序（最新在前）：已垫 2 抽 <- 摩戈(歪,第3抽) <- 2个3★ <- 灰姑娘(UP,第2抽) <- 1个4★
+    # 白银之城限时池保底规则：仅出 UP 5★ 才重置保底，歪其他 5★ 不重置 UP 保底
+    # 倒序（最新在前）：2个3★ <- 摩戈(歪,距上金3抽,UP保底累计3抽) <- 2个3★ <- 灰姑娘(UP,第2抽,重置保底) <- 1个4★
     records = [
         _rec("守护之谜", "2026-12-20 10:00:02", level=0, item_type="动机"),
         _rec("守护之谜", "2026-12-20 10:00:01", level=0, item_type="动机"),
@@ -200,8 +201,11 @@ def test_compute_pool_stats() -> None:
     ]
     stats = compute_pool_stats("2001", records)
     assert stats.pity_cap == 100
+    assert stats.uses_up_pity is True
     assert stats.total == 7
-    assert stats.current_pity == 2
+    # 摩戈为非 UP 5★，不重置 UP 保底：2(3★) + 1(摩戈) + 2(3★) = 5 抽
+    assert stats.current_pity == 5
+    assert stats.pulls_since_last_five == 2
     assert stats.five_star_count == 2
     assert stats.four_star_count == 1
     assert stats.three_star_count == 4
@@ -209,9 +213,34 @@ def test_compute_pool_stats() -> None:
     assert stats.off_five_star_count == 1
     assert stats.up_win_rate == pytest.approx(50.0)
     assert stats.avg_five_star == pytest.approx(2.5)
-    assert stats.avg_up_five_star == pytest.approx(5.0)
+    assert stats.avg_up_five_star == pytest.approx(2.0)
     assert [f.item_name for f in stats.five_stars] == ["摩戈", "灰姑娘"]
     assert [f.pity_used for f in stats.five_stars] == [3, 2]
+    assert [f.up_pity_used for f in stats.five_stars] == [3, 2]
+
+    # 再接着歪后出 UP：UP 消耗抽数应包含歪之前的抽数（5 + 1 = 6 抽）且随后重置为 0
+    records_after_up = [
+        _rec("守护之谜", "2026-12-21 10:00:01", level=0, item_type="动机"),
+        _rec("灰姑娘", "2026-12-21 10:00:00", level=4),
+        *records,
+    ]
+    stats2 = compute_pool_stats("2001", records_after_up)
+    assert stats2.current_pity == 1
+    assert stats2.five_stars[0].is_up is True
+    assert stats2.five_stars[0].pity_used == 3
+    assert stats2.five_stars[0].up_pity_used == 6
+    assert stats2.avg_up_five_star == pytest.approx(4.0)  # (2 + 6) / 2
+
+    # 常驻池（1001）无 UP 机制：任意 5★ 均重置保底
+    std_records = [
+        _rec("守护之谜", "2026-12-20 10:00:01", level=0, pool="固定剧目", item_type="动机"),
+        _rec("摩戈", "2026-12-19 18:00:00", level=3, pool="固定剧目"),
+        _rec("宝匣之谜", "2026-12-18 18:00:01", level=0, pool="固定剧目", item_type="动机"),
+    ]
+    std_stats = compute_pool_stats("1001", std_records)
+    assert std_stats.pity_cap == 80
+    assert std_stats.uses_up_pity is False
+    assert std_stats.current_pity == 1
 
 
 def test_gacha_store_crud_and_backup(tmp_path: Path) -> None:

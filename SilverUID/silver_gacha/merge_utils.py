@@ -26,6 +26,7 @@ class FiveStarPull:
     level: int
     is_up: bool
     pity_used: int
+    up_pity_used: int
     after_gap: bool
 
 
@@ -35,7 +36,9 @@ class PoolStats:
     pool_name: str
     total: int
     current_pity: int
+    pulls_since_last_five: int
     pity_cap: int
+    uses_up_pity: bool
     five_star_count: int
     four_star_count: int
     three_star_count: int
@@ -208,7 +211,13 @@ def compute_pool_stats(
     records: list[GachaRecord],
     history_gaps: list[str] | None = None,
 ) -> PoolStats:
-    """从倒序记录列表计算单池保底、平均出金、不歪率与 5★ 明细（按时间从新到旧排列）。"""
+    """从倒序记录列表计算单池保底、平均出金、不歪率与 5★ 明细（按时间从新到旧排列）。
+
+    白银之城保底规则：
+    - 限时池（限时剧目 2001 / 限时独白 3001 或含 UP 5★ 记录的池）：仅出 UP 5★（level=4）时重置保底，
+      中间歪出非 UP 5★（level=3）不会重置 UP 保底计数。
+    - 常驻池（固定剧目 1001 等无 UP 机制卡池）：任意 5★ 重置保底。
+    """
     pool_name = get_pool_display_name(pool_id, records)
     pity_cap = POOL_PITY_CAP.get(pool_id, 80)
     gap_set = set(history_gaps or [])
@@ -216,18 +225,26 @@ def compute_pool_stats(
     total = len(records)
     four_count = 0
     three_count = 0
+    uses_up_pity = pool_id in ("2001", "3001") or any(
+        r.is_five_star and r.is_up for r in records
+    )
 
-    # 按时间从旧到新遍历以精准计算每次出金的消耗抽数
+    # 按时间从旧到新遍历以精准计算每次出金与 UP 保底的消耗抽数
     chronological = list(reversed(records))
-    pity_counter = 0
+    five_pity_counter = 0
+    up_pity_counter = 0
     five_stars_chrono: list[FiveStarPull] = []
-    crossed_gap = False
+    crossed_five_gap = False
+    crossed_up_gap = False
 
     for rec in chronological:
         if rec.date in gap_set:
-            crossed_gap = True
-        pity_counter += 1
+            crossed_five_gap = True
+            crossed_up_gap = True
+        five_pity_counter += 1
+        up_pity_counter += 1
         if rec.is_five_star:
+            is_up_reset = rec.is_up if uses_up_pity else True
             five_stars_chrono.append(
                 FiveStarPull(
                     item_name=rec.item_name,
@@ -235,12 +252,16 @@ def compute_pool_stats(
                     date=rec.date,
                     level=rec.level,
                     is_up=rec.is_up,
-                    pity_used=pity_counter,
-                    after_gap=crossed_gap,
+                    pity_used=five_pity_counter,
+                    up_pity_used=up_pity_counter,
+                    after_gap=crossed_up_gap if (uses_up_pity and rec.is_up) else crossed_five_gap,
                 )
             )
-            pity_counter = 0
-            crossed_gap = False
+            five_pity_counter = 0
+            crossed_five_gap = False
+            if is_up_reset:
+                up_pity_counter = 0
+                crossed_up_gap = False
         elif rec.is_four_star:
             four_count += 1
         else:
@@ -252,14 +273,15 @@ def compute_pool_stats(
 
     consumed_for_five = sum(f.pity_used for f in five_stars_chrono)
     avg_five = (consumed_for_five / five_count) if five_count > 0 else 0.0
-    avg_up = (consumed_for_five / up_count) if up_count > 0 else 0.0
 
-    # 仅在存在 UP/歪 字段区分（限时池或出现过 level=4）时计算不歪率
-    has_up_mechanic = pool_id in ("2001", "3001") or up_count > 0
+    consumed_for_up = sum(f.up_pity_used for f in five_stars_chrono if f.is_up)
+    avg_up = (consumed_for_up / up_count) if up_count > 0 else 0.0
+
     up_win_rate: float | None = None
-    if has_up_mechanic and five_count > 0:
-        # 注意：白银之城若存在大保底机制，这里以「UP 5★ / 全部 5★」直观展示 UP 占比
+    if uses_up_pity and five_count > 0:
         up_win_rate = (up_count / five_count) * 100.0
+
+    current_pity = up_pity_counter if uses_up_pity else five_pity_counter
 
     # 展示时按最新出金在前排列
     five_stars_desc = list(reversed(five_stars_chrono))
@@ -268,8 +290,10 @@ def compute_pool_stats(
         pool_id=pool_id,
         pool_name=pool_name,
         total=total,
-        current_pity=pity_counter,
+        current_pity=current_pity,
+        pulls_since_last_five=five_pity_counter,
         pity_cap=pity_cap,
+        uses_up_pity=uses_up_pity,
         five_star_count=five_count,
         four_star_count=four_count,
         three_star_count=three_count,
