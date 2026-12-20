@@ -44,7 +44,6 @@
 - `SilverServerUrl`（抽卡服务域名）：填写反代/穿透后的公网域名或地址（如 `bot.example.com` 或 `https://bot.example.com:8765`，未写协议自动补 `https://`）。
 - `SilverUseCoreHostFallback`：未填域名时是否回退 `core_config` 的 `HOST:PORT`（默认关闭，仅适合本机/局域网自用；插件绝不自动探测公网 IP）。
 - `SilverGachaUploadTTL`：一次性上传 Token 有效秒数（默认 `600` 秒）。
-- `SilverGachaAllowGroupToken`：是否允许在群聊签发一键直传命令（默认关闭，仅私聊签发防抢用；文件兜底导入在群聊与私聊均可用）。
 - `SilverGachaAutoSendCard`：导入完成后是否主动推送最新抽卡记录图（默认开启）。
 - `SilverGachaHideUid`：抽卡记录图 UID 脱敏开关（默认关闭）。
 - `SilverOfficialCharsAutoSync`：是否每日定时检查白银之城官网角色名称与头像更新（默认开启）。
@@ -67,4 +66,4 @@
 
 - 本插件不收集、不上报任何用户聊天记录或抽卡数据至第三方服务器，全部抽卡历史严格保存在部署者本机 `data/SilverUID/` 目录。
 - Windows 一键抓取脚本仅在抓包期间对白银之城两个官方抽卡域名做本机临时解密，其余网络流量原样透传；脚本结束时会自动还原系统代理并卸载临时自签证书。
-- 一键直传凭证默认仅私聊签发、一次性有效、超时自动过期，并内置单凭证失败熔断与 IP 频控保护。
+- 一键直传凭证绑定目标 UID 校验（仅接受对应 `role_id` 数据）、一次性有效、超时自动过期，并内置单凭证失败熔断与 IP 频控保护。

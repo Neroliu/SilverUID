@@ -118,9 +118,7 @@ async def send_gacha_help(bot: Bot, ev: Event) -> None:
     if not uid:
         return
 
-    p = silver_prefix()
     server_url = resolve_server_url()
-    allow_group_token = bool(SilverConfig.get_config("SilverGachaAllowGroupToken").data)
 
     if server_url is None:
         await bot.send(
@@ -129,15 +127,6 @@ async def send_gacha_help(bot: Bot, ev: Event) -> None:
             f"• 管理员可在 GsCore WebConsole -> 配置管理 -> SilverUID配置 中填写公网/反代域名（参考 XW 登录域名）。\n"
             f"• 离线兜底导入：如已拿到抓包导出的 `silver_gacha_{uid}.json` 或单池 `pool_*.json`，"
             f"可直接将该 JSON 文件发送给 Bot（私聊或群聊均可）自动导入！"
-        )
-        return
-
-    if ev.group_id and not allow_group_token:
-        await bot.send(
-            f"[白银之城] 当前绑定 UID：[{uid}]\n"
-            f"为防止群内他人误用你的一次性上传凭证，请【私聊 Bot】发送 `{p}抽卡帮助` 获取专属一键 PowerShell 命令。\n"
-            f"（若已在本地导出 `silver_gacha_{uid}.json`，也可直接发送到本群或私聊自动导入。）",
-            at_sender=True,
         )
         return
 

@@ -92,11 +92,6 @@ CONFIG_DEFAULT: dict[str, GSC] = {
         600,
         max_value=1800,
     ),
-    "SilverGachaAllowGroupToken": GsBoolConfig(
-        "允许群聊签发一键直传命令",
-        "关闭时仅在私聊签发带一次性上传 Token 的一键命令，防止群聊中他人误用；开启后群聊也可直接获取",
-        False,
-    ),
     "SilverGachaAutoSendCard": GsBoolConfig(
         "自动上传后主动推送抽卡图",
         "用户执行 PowerShell 脚本自动上传抽卡记录后，Bot 是否主动推送最新抽卡记录统计图",
