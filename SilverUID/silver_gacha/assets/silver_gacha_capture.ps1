@@ -235,7 +235,8 @@ namespace SilverUidGacha
                         break;
                     }
                     var c = client;
-                    Task.Run(() => HandleClientAsync(c));
+                    var task = Task.Run(() => HandleClientAsync(c));
+                    if (task == null) continue;
                 }
             });
         }
@@ -635,9 +636,9 @@ namespace SilverUidGacha
 
 if (-not ("SilverUidGacha.MitmProxy" -as [type])) {
     if ($PSVersionTable.PSEdition -eq "Core") {
-        Add-Type -TypeDefinition $CSharpCode -Language CSharp
+        Add-Type -TypeDefinition $CSharpCode -Language CSharp -IgnoreWarnings
     } else {
-        Add-Type -TypeDefinition $CSharpCode -Language CSharp -ReferencedAssemblies @("System.dll", "System.Core.dll")
+        Add-Type -TypeDefinition $CSharpCode -Language CSharp -ReferencedAssemblies @("System.dll", "System.Core.dll") -IgnoreWarnings
     }
 }
 
