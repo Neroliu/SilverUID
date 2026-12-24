@@ -21,6 +21,13 @@
 - `by导出抽卡记录`：导出当前绑定 UID 的标准 JSON 备份文件
 - `by删除抽卡记录 确认`：自动备份后删除当前 UID 本地抽卡记录
 
+### 角色与动机（武器）图鉴
+- `by<角色名>图鉴` / `by<角色名>wiki` / `by<角色名>介绍`：查看角色总览图鉴（高清半身卡 + 属性 + 技能速览 + 人格速览，支持别名）
+- `by<角色名>技能` / `by<角色名>天赋` / `by<角色名>jn`：查看角色完整技能机制说明
+- `by<角色名>命座` / `by<角色名>人格` / `by<角色名>共鸣链`：查看角色 6 阶人格（命座）完整详情
+- `by<动机名>图鉴` / `by<动机名>介绍` / `by<动机名>动机`：查看动机（武器）雕花图标、属性、精炼特效与故事（支持不带「之谜」简写）
+- `by角色列表` / `by动机列表` / `by武器列表`：查看全角色或全动机高清图鉴网格墙
+
 ### 官方公告与订阅
 - `by公告`：查询《白银之城》官网（`www.silverpalace.cn`）最新「资讯 / 活动 / 公告」三栏汇总图
 - `by公告 <ID>`：查看指定编号的官方公告完整图文详情与官网原文二维码（例：`by公告 53`）
@@ -54,7 +61,7 @@
 
 ## 攻略资源仓与数据路径
 
-- GitHub 资源仓：<https://github.com/Neroliu/SilverMeta>（支持 CNB 镜像优先 + GitHub 回退，每日定时自动同步官网角色头像与攻略图）
+- GitHub 资源仓：<https://github.com/Neroliu/SilverMeta>（支持 CNB 镜像优先 + GitHub 回退，每日定时同步官网角色、开源社区 [mc-ctrl/SilverPalaceWiki](https://github.com/mc-ctrl/SilverPalaceWiki)（GPL-3.0）图鉴数据/角色方头/动机图标以及攻略图）
 - 所有运行时数据严格保存在 `data/SilverUID/`，不写入插件源码目录：
   - `data/SilverUID/players/{uid}/gacha_logs.json`：玩家抽卡记录
   - `data/SilverUID/backup/gacha_backup/{uid}/`：自动备份（最多保留 10 份）

@@ -10,8 +10,10 @@ from gsuid_core.logger import logger
 from .fuzzy_match import fuzzy_suggest
 from .resource.RESOURCE_PATH import (
     META_CHAR_PATH,
+    META_MOTIVE_PATH,
     USER_CHAR_ALIAS_PATH,
     DEFAULT_CHAR_META_PATH,
+    USER_MOTIVE_ALIAS_PATH,
 )
 
 
@@ -207,7 +209,9 @@ class AliasRegistry:
 
 
 CHARS = AliasRegistry(META_CHAR_PATH, DEFAULT_CHAR_META_PATH, USER_CHAR_ALIAS_PATH)
+MOTIVES = AliasRegistry(META_MOTIVE_PATH, None, USER_MOTIVE_ALIAS_PATH)
 
 
 def reload_all() -> None:
     CHARS.reload()
+    MOTIVES.reload()

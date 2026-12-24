@@ -44,6 +44,43 @@
       }
     ]
   },
+  "角色与动机图鉴": {
+    "desc": "查询《白银之城》角色图鉴、技能、6阶人格（命座）与动机图鉴",
+    "data": [
+      {
+        "name": "角色图鉴",
+        "desc": "查看角色属性、技能与人格总览卡片",
+        "eg": "厄什栗图鉴 / 灰姑娘wiki / 摩戈介绍",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      },
+      {
+        "name": "角色技能 / 命座",
+        "desc": "查看角色完整技能说明或 6 阶人格详情",
+        "eg": "厄什栗技能 / 厄什栗命座 / 厄什栗人格",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      },
+      {
+        "name": "动机图鉴",
+        "desc": "查看动机（武器）属性、精炼特效与故事",
+        "eg": "灰姑娘之谜图鉴 / 镜中你我介绍",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      },
+      {
+        "name": "角色列表 / 动机列表",
+        "desc": "查看全角色或全动机高清图鉴总览墙",
+        "eg": "角色列表 / 动机列表 / 武器列表",
+        "need_ck": false,
+        "need_sk": false,
+        "need_admin": false
+      }
+    ]
+  },
   "官方公告": {
     "desc": "查询与订阅《白银之城》官网最新资讯、活动与公告",
     "data": [

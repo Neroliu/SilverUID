@@ -170,9 +170,11 @@ async def _sync_single_remote(
 def reload_meta_registries() -> None:
     from .guide_meta import GUIDE_META
     from ..name_convert import reload_all
+    from ...silver_wiki.wiki_store import WIKI_STORE
 
     reload_all()
     GUIDE_META.reload()
+    WIKI_STORE.reload()
 
 
 async def update_resources(

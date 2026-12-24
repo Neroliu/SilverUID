@@ -14,9 +14,12 @@ import httpx
 from gsuid_core.logger import logger
 
 from ..constants import SILVER_WEB_BASE_URL, SILVER_HTTP_USER_AGENT
-from ..name_convert import CHARS
+from ..name_convert import CHARS, MOTIVES
 from .RESOURCE_PATH import (
+    META_CHAR_BUST_PATH,
+    META_CHAR_HEAD_PATH,
     META_CHAR_AVATAR_PATH,
+    META_MOTIVE_ICON_PATH,
     OFFICIAL_CHARS_META_CACHE,
     OFFICIAL_AVATAR_CACHE_PATH,
 )
@@ -301,12 +304,22 @@ async def sync_official_chars_cache(
             }
 
 
-def resolve_char_avatar_path(item_name: str) -> Path | None:
-    """按优先级查找角色头像：SilverMeta 资源仓 > 官网运行时缓存。"""
+def _find_image_in_dirs(candidates: list[str], dirs: tuple[Path, ...]) -> Path | None:
+    for directory in dirs:
+        if not directory.is_dir():
+            continue
+        for name in candidates:
+            for ext in (".webp", ".png", ".jpg", ".jpeg"):
+                path = directory / f"{name}{ext}"
+                if path.is_file():
+                    return path
+    return None
+
+
+def _char_name_candidates(item_name: str) -> list[str]:
     cleaned = item_name.strip()
     if not cleaned:
-        return None
-
+        return []
     candidates: list[str] = []
     std = CHARS.name_of(cleaned)
     if std:
@@ -315,13 +328,63 @@ def resolve_char_avatar_path(item_name: str) -> Path | None:
     for cand in (cleaned, short):
         if cand and cand not in candidates:
             candidates.append(cand)
+    return candidates
 
-    for directory in (META_CHAR_AVATAR_PATH, OFFICIAL_AVATAR_CACHE_PATH):
-        if not directory.is_dir():
-            continue
-        for name in candidates:
-            for ext in (".png", ".webp", ".jpg", ".jpeg"):
-                path = directory / f"{name}{ext}"
-                if path.is_file():
-                    return path
-    return None
+
+def resolve_char_head_path(item_name: str) -> Path | None:
+    """查找 SilverMeta 中透明背景高清角色方头（来自 SilverPalaceWiki）。"""
+    cands = _char_name_candidates(item_name)
+    return _find_image_in_dirs(cands, (META_CHAR_HEAD_PATH,)) if cands else None
+
+
+def resolve_char_bust_path(item_name: str) -> Path | None:
+    """查找 SilverMeta 中透明背景角色半身卡图（来自 SilverPalaceWiki）。"""
+    cands = _char_name_candidates(item_name)
+    return _find_image_in_dirs(cands, (META_CHAR_BUST_PATH,)) if cands else None
+
+
+def resolve_motive_icon_path(item_name: str) -> Path | None:
+    """查找 SilverMeta 中动机（武器）雕花图标。"""
+    cleaned = item_name.strip()
+    if not cleaned:
+        return None
+    candidates: list[str] = []
+    std = MOTIVES.name_of(cleaned)
+    if std:
+        candidates.append(std)
+    if cleaned not in candidates:
+        candidates.append(cleaned)
+    return _find_image_in_dirs(candidates, (META_MOTIVE_ICON_PATH,))
+
+
+def resolve_char_avatar_path(item_name: str) -> Path | None:
+    """按优先级查找角色头像：SilverMeta 官网头像 > 官网运行时缓存。"""
+    cands = _char_name_candidates(item_name)
+    if not cands:
+        return None
+    return _find_image_in_dirs(cands, (META_CHAR_AVATAR_PATH, OFFICIAL_AVATAR_CACHE_PATH))
+
+
+def resolve_gacha_item_icon(
+    item_name: str,
+    item_type_name: str = "",
+) -> tuple[Path | None, bool]:
+    """查找抽卡条目图标，返回 `(文件路径, 是否为官网圆形黑框头像)`。
+
+    - 动机：优先加载 SilverMeta 动机雕花图标（方框）
+    - 角色：优先加载 SilverMeta 透明背景高清方头，缺失时回退官网圆形头像
+    """
+    if item_type_name.strip() == "动机":
+        motive_path = resolve_motive_icon_path(item_name)
+        if motive_path is not None:
+            return motive_path, False
+
+    head_path = resolve_char_head_path(item_name)
+    if head_path is not None:
+        return head_path, False
+
+    motive_fallback = resolve_motive_icon_path(item_name)
+    if motive_fallback is not None:
+        return motive_fallback, False
+
+    return resolve_char_avatar_path(item_name), True

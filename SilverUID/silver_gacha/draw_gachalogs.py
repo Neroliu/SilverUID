@@ -13,7 +13,7 @@ from .merge_utils import PoolStats, FiveStarPull, sort_pool_ids, compute_pool_st
 from ..utils.prefix import silver_prefix
 from ..silver_config.silver_config import SilverConfig
 from ..utils.resource.RESOURCE_PATH import ICON_PATH
-from ..utils.resource.official_chars import resolve_char_avatar_path
+from ..utils.resource.official_chars import resolve_gacha_item_icon
 
 WIDTH = 1080
 PADDING = 36
@@ -98,21 +98,45 @@ def _truncate_text(
     return ellipsis
 
 
-def _load_circular_avatar(item_name: str, size: int) -> Image.Image | None:
-    avatar_path = resolve_char_avatar_path(item_name)
-    if avatar_path is None:
-        return None
+def _load_item_tile_icon(
+    item_name: str,
+    item_type_name: str,
+    size: int,
+    *,
+    is_up: bool,
+) -> tuple[Image.Image | None, bool]:
+    """加载 5★ 抽卡格图标，返回 `(RGBA 图, 是否为圆形)`。
+
+    - 透明背景角色方头 / 动机图标：渲染为圆角方形并衬上暖金/深蓝底板；
+    - 官网圆形头像兜底：保持圆形裁切。
+    """
+    icon_path, is_circular = resolve_gacha_item_icon(item_name, item_type_name)
+    if icon_path is None:
+        return None, False
     try:
-        with Image.open(avatar_path) as raw:
+        with Image.open(icon_path) as raw:
             im = raw.convert("RGBA")
         im = im.resize((size, size), Image.Resampling.LANCZOS)
+        if is_circular:
+            mask = Image.new("L", (size, size), 0)
+            ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
+            out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+            out.paste(im, (0, 0), mask)
+            return out, True
+
+        # 圆角方底 + 透明背景角色方头或动机雕花图标
+        bg_color = (72, 58, 30, 255) if is_up else (46, 54, 78, 255)
+        canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
         mask = Image.new("L", (size, size), 0)
-        ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
-        out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-        out.paste(im, (0, 0), mask)
-        return out
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, size - 1, size - 1), radius=10, fill=255)
+        bg = Image.new("RGBA", (size, size), bg_color)
+        canvas.paste(bg, (0, 0), mask)
+        canvas.alpha_composite(im)
+        final = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        final.paste(canvas, (0, 0), mask)
+        return final, False
     except Exception:
-        return None
+        return None, False
 
 
 def _draw_fallback_badge(
@@ -196,17 +220,30 @@ def _draw_five_star_tile(
         width=2 if pull.is_up else 1,
     )
 
-    avatar_size = 58
+    avatar_size = 60
     ax = x + 10
     ay = y + (h - avatar_size) // 2
-    avatar = _load_circular_avatar(pull.item_name, avatar_size)
+    avatar, is_circular = _load_item_tile_icon(
+        pull.item_name,
+        pull.item_type_name,
+        avatar_size,
+        is_up=pull.is_up,
+    )
     if avatar is not None:
         img.paste(avatar, (ax, ay), avatar)
-        draw.ellipse(
-            (ax, ay, ax + avatar_size, ay + avatar_size),
-            outline=border_col,
-            width=2,
-        )
+        if is_circular:
+            draw.ellipse(
+                (ax, ay, ax + avatar_size, ay + avatar_size),
+                outline=border_col,
+                width=2,
+            )
+        else:
+            draw.rounded_rectangle(
+                (ax, ay, ax + avatar_size, ay + avatar_size),
+                radius=10,
+                outline=border_col,
+                width=2,
+            )
     else:
         _draw_fallback_badge(img, ax, ay, avatar_size, pull.item_name, pull.is_up, font_fallback)
 

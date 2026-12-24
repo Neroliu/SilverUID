@@ -14,13 +14,21 @@ ANN_DATA_PATH: Path = MAIN_PATH / "ann_data.json"
 # 外部静态资源仓（SilverMeta）本地同步目录
 META_PATH: Path = MAIN_PATH / "meta"
 META_CHAR_PATH: Path = META_PATH / "char_meta.json"
+META_MOTIVE_PATH: Path = META_PATH / "motive_meta.json"
 META_GUIDE_META_PATH: Path = META_PATH / "guide_meta.json"
 META_GUIDE_PATH: Path = META_PATH / "guide"
 META_CHAR_AVATAR_PATH: Path = META_PATH / "char" / "avatar"
+META_CHAR_HEAD_PATH: Path = META_PATH / "char" / "head"
+META_CHAR_BUST_PATH: Path = META_PATH / "char" / "bust"
+META_MOTIVE_ICON_PATH: Path = META_PATH / "motive" / "icon"
+META_WIKI_PATH: Path = META_PATH / "wiki"
+META_WIKI_CHARS_PATH: Path = META_WIKI_PATH / "characters.json"
+META_WIKI_MOTIVES_PATH: Path = META_WIKI_PATH / "motives.json"
 
 # 用户态别名（可写，与远端 char_meta.json 分离）
 ALIAS_PATH: Path = MAIN_PATH / "alias"
 USER_CHAR_ALIAS_PATH: Path = ALIAS_PATH / "char_alias.json"
+USER_MOTIVE_ALIAS_PATH: Path = ALIAS_PATH / "motive_alias.json"
 
 # 用户自定义攻略图目录（按提供方名称建子目录，与远端同步目录合并读取）
 CUSTOM_PATH: Path = MAIN_PATH / "custom"
